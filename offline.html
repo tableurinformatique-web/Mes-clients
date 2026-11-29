@@ -1,133 +1,550 @@
+*Thinking...*
+
+> **Building the interface**
+> 
+> I’m planning a complete single-file HTML app in French with a modern, clean layout. I’ll avoid browser alerts and use inline status messages or a custom confirmation modal instead. Deletion can either require confirmation or offer an undo action.
+> 
+> Locking will disable table inputs and actions while keeping receipt access available; unlocking will use a code-entry section with code `2026`. I’ll include client data, settings, history, currency conversion based on a user-entered rate, and local storage. I’ll also escape inserted values when rendering rows to prevent injection, while keeping the table horizontally scrollable on desktop.
+> 
+> **Refining data handling**
+> 
+> I’m choosing safer row construction rather than inserting raw values directly into markup. I’ll load and save the complete application state locally, calculate overdue dates, and derive dashboard totals from the stored records.
+> 
+> Payment status will be computed automatically: “Paid” when the remainder is zero, “Partial” when some payment exists, and “Unpaid” when nothing has been paid. I’ll also calculate profit and support a currency toggle that updates displayed amounts without changing the underlying USD values.
+> 
+> **Preparing a simpler replacement**
+> 
+> I’m narrowing the implementation to a complete, self-contained HTML version focused on the core request. I’m planning to include USD display, totals in the footer, search and filtering, a late toggle, receipt handling, WhatsApp links, saving, downloading, importing, printing, and a lock mode.
+> 
+> For locking, I’m applying a page-level state that disables editable controls, table actions, and add/delete buttons while leaving only the unlock control available. I’m also preserving monthly closing and archived snapshots where practical, while omitting the chart and more complex history features rather than implying they’re included.
+> 
+> **Building the standalone replacement**
+> 
+> I’m preparing a complete HTML file rather than trying to repair the corrupted pasted version. I’m keeping it self-contained, with local storage for saving and loading, row creation and deletion, delegated button handling, fixed table headers, automatic calculations, and currency display controlled by the selected option.
+> 
+> The lock state will disable all editable controls and table actions while preserving only the lock controls. I’m also ensuring generated content is safely escaped, avoiding duplicate definitions, and wiring input changes to recalculation and saving. Printing will use the browser’s print behavior, with non-printable interface elements hidden where appropriate.
+> 
+> **Preparing a clean replacement**
+> 
+> I’m preparing a concise, robust replacement centered on the loan ledger. The original appears too corrupted to repair reliably in place, so I’m clearly presenting this as a cleaned substitute rather than a patch.
+> 
+> I’m retaining core features: loan records, dollar inputs, optional franc display, payments, remaining balances, status, dates, search, late filtering, printing, backup/import, WhatsApp, receipts, and recalculation when row fields change. I’m leaving out the graph, history, and Word export to keep the implementation focused and dependable.
+> 
+> **Building the ledger structure**
+> 
+> I’m creating table rows safely and normalizing imported data, including legacy objects that store clients differently. Dates are parsed as local dates to avoid timezone shifts. I’m using local storage for persistence and a clear backup/import path.
+> 
+> For balances, I’ll prevent negative remaining amounts while still allowing recorded payments to exceed the due amount. Zero-value entries get a neutral status. I’m also adding dashboard counts, inline lock controls with the chosen code, escaped receipt content, and no chart or archive module.
+
+Oui. Le code que tu as collé est tellement mélangé et tronqué qu’il vaut mieux **remplacer tout le fichier**, plutôt que tenter de réparer quelques lignes au milieu.
+
+Voici une version propre qui conserve les fonctions principales : gestion des crédits, calculs, recherche, filtre des retards, sauvegarde automatique, import/export JSON, reçu, WhatsApp, impression, affichage en dollars ou en francs et verrouillage. Le mot de passe de déverrouillage est **2026**.
+
+Copie tout ce code dans un nouveau fichier, par exemple `index.html` :
+
+```html
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>TABLEUR INFORMATIQUE</title>
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0b2e59">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<style>
-#wrapTable{overflow-x:auto; -webkit-overflow-scrolling:touch; border:1px solid #ccc; background:white;}
-#table{min-width:1400px; border-collapse:collapse; font-size:14px;}
-#table th, #table td{padding:10px 8px !important; white-space:nowrap !important; text-align:left; vertical-align:middle;}
-#table th:first-child, #table td:first-child{position:sticky; left:0; background:#fff; z-index:2; font-weight:bold; text-align:left;}
-#table input, #table select{font-size:14px !important; padding:6px 4px !important; min-width:65px !important; width:65px !important; box-sizing:border-box !important;}
-#table td:nth-child(1) input{width:75px !important; min-width:75px !important;}
-#table td:nth-child(2) input{width:165px !important; min-width:165px !important;}
-#table td:nth-child(3) input{width:135px !important; min-width:135px !important;}
-#table th:nth-child(1){min-width:75px !important;}
-#table td:nth-child(2){white-space:normal !important; word-break:normal !important; min-width:170px !important; max-width:220px; line-height:1.3;}
-#table td:nth-child(3){min-width:130px; text-align:left;}
-#table th:first-child{background:#0b2e59 !important; color:#fff !important;}
-#table th:nth-child(1)::before{content:"Code"; color:#fff !important;}
-#table input[type="date"]{width:135px !important; min-width:135px !important;}
-#recuBox{display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:white; z-index:999; padding:15px; overflow:auto; box-sizing:border-box;}
-#recuContenu{max-width:480px; margin:0 auto; background:white; color:#111; font-family:Arial; box-sizing:border-box;}
-#recuBox table, #recuContenu table{min-width:0 !important; width:100% !important;}
-.recu-card{border:2px solid #0b2e59; border-radius:12px; padding:18px; background:white;}
-.recu-ligne{display:flex; justify-content:space-between; align-items:center; gap:10px; padding:9px 2px; border-bottom:1px solid #e5e5e5; font-size:15px;}
-.recu-ligne span:first-child{color:#555; text-align:left;}
-.recu-ligne b{color:#111; text-align:right; white-space:nowrap;}
-.recu-total{background:#eef4ff; border-radius:8px; padding:10px 8px; border-bottom:none;}
-.recu-reste{background:#fff0f0; border-radius:8px; padding:10px 8px; border-bottom:none;}
-.recu-reste b{color:#dc3545;}
-body{font-family:Arial; padding:10px; background:#eef2f7; margin:0}
-.header{background:#0b2e59; color:white; padding:14px; text-align:center; border-radius:12px; display:flex; align-items:center; justify-content:center; gap:12px}
-.logo{width:55px; height:55px; background:#ff7a00; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:24px; font-weight:bold; color:white; border:3px solid white; flex-shrink:0}
-.header h1{margin:0; font-size:22px}
-.header p{margin:2px; font-size:12px; opacity:.9}
-.dashboard{display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin:12px 0}
-.card{background:white; padding:10px; border-radius:10px; text-align:center; box-shadow:0 2px 5px rgba(0,0,0,.1)}
-.card b{font-size:18px; display:block}
-.card span{font-size:12px; color:#666}
-.card.rouge b{color:#dc3545} .card.vert b{color:#28a745} .card.bleu b{color:#007bff} .card.orange b{color:#ff7a00}
-.box{background:white; padding:12px; border-radius:10px; margin:10px 0; text-align:center; box-shadow:0 2px 5px rgba(0,0,0,.1)}
-button{padding:9px 11px; margin:3px; border:none; border-radius:8px; background:#007bff; color:white; font-weight:bold; cursor:pointer; font-size:13px}
-.btnRouge{background:#dc3545} .btnVert{background:#28a745} .btnNoir{background:#222} .btnOrange{background:#2b579a} .btnW{background:#25D366} .btnRecu{background:#6f42c1}
-th{background:#0b2e59; color:white}
-.total td{background:#d9e8ff; font-weight:bold}
-.bon{background:#d4edda} .moyen{background:#fff3cd} .mauvais{background:#f8d7da}
-.retard{background:#ffe0e0 !important}
-.badgeRetard{background:#dc3545; color:white; padding:3px 6px; border-radius:10px; font-size:11px; font-weight:bold}
-.badgeOK{background:#28a745; color:white; padding:3px 6px; border-radius:10px; font-size:11px}
-canvas{max-width:100%; background:white; border-radius:10px}
-#sauvegardeInfo{font-size:11px; color:#666; text-align:center; margin:4px 0}
-@media print{ .no-print{display:none !important} body{background:white} }
-table{min-width:0 !important; width:100% !important;}
-td input, td select{min-width:0 !important; width:100% !important;}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b2e59">
+  <title>TABLEUR INFORMATIQUE</title>
+
+  <style>
+    :root {
+      --bleu: #0b2e59;
+      --bleu-clair: #eaf2ff;
+      --vert: #198754;
+      --rouge: #dc3545;
+      --orange: #ff7a00;
+      --fond: #eef2f7;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 12px;
+      background: var(--fond);
+      color: #222;
+      font-family: Arial, sans-serif;
+    }
+
+    .header {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      padding: 14px;
+      color: #fff;
+      background: var(--bleu);
+      border-radius: 12px;
+    }
+
+    .logo {
+      display: grid;
+      place-items: center;
+      flex: 0 0 54px;
+      width: 54px;
+      height: 54px;
+      border: 3px solid #fff;
+      border-radius: 50%;
+      color: #fff;
+      background: var(--orange);
+      font-size: 22px;
+      font-weight: bold;
+    }
+
+    .header h1 { margin: 0; font-size: 21px; }
+    .header p { margin: 4px 0 0; font-size: 12px; }
+
+    .lockbar, .box, .card {
+      background: #fff;
+      border-radius: 10px;
+      box-shadow: 0 2px 5px #00000012;
+    }
+
+    .lockbar {
+      margin: 10px 0;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .dashboard {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    .card {
+      padding: 10px 5px;
+      text-align: center;
+    }
+
+    .card b { display: block; font-size: 18px; }
+    .card span { color: #666; font-size: 12px; }
+    .bleu { color: #007bff; }
+    .vert { color: var(--vert); }
+    .rouge { color: var(--rouge); }
+    .orange { color: var(--orange); }
+
+    .box {
+      margin: 10px 0;
+      padding: 12px;
+    }
+
+    .controls { text-align: center; }
+
+    input, select {
+      max-width: 100%;
+      padding: 8px;
+      border: 1px solid #bbb;
+      border-radius: 6px;
+      font: inherit;
+    }
+
+    button, .file-label {
+      display: inline-block;
+      margin: 3px;
+      padding: 9px 12px;
+      border: 0;
+      border-radius: 7px;
+      color: #fff;
+      background: #007bff;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:disabled { opacity: .55; cursor: not-allowed; }
+    .btn-vert { background: var(--vert); }
+    .btn-rouge { background: var(--rouge); }
+    .btn-noir { background: #222; }
+    .btn-orange { background: var(--orange); }
+    .btn-violet { background: #6f42c1; }
+    .btn-whatsapp { background: #25D366; }
+    .btn-gris { background: #777; }
+
+    #saveInfo {
+      margin: 5px 0;
+      color: #666;
+      font-size: 12px;
+      text-align: center;
+    }
+
+    #message {
+      min-height: 20px;
+      margin: 6px 0;
+      color: var(--bleu);
+      text-align: center;
+      font-size: 13px;
+    }
+
+    #wrapTable {
+      overflow-x: auto;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      background: #fff;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    #table { min-width: 1150px; }
+
+    th, td {
+      padding: 8px;
+      border-bottom: 1px solid #ddd;
+      text-align: left;
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      color: #fff;
+      background: var(--bleu);
+    }
+
+    #table input, #table select { width: 100%; min-width: 75px; }
+    #table .nom { min-width: 145px; }
+    #table .tel { min-width: 125px; }
+    #table .date { min-width: 135px; }
+    #table .montant { min-width: 95px; }
+    #table .pourc, #table .paye { min-width: 75px; }
+
+    .retard { background: #ffe0e0; }
+    .badge {
+      display: inline-block;
+      padding: 3px 7px;
+      border-radius: 12px;
+      color: #fff;
+      background: var(--rouge);
+      font-size: 11px;
+      font-weight: bold;
+    }
+    .badge-ok { background: var(--vert); }
+    .reste-positif { color: var(--rouge); font-weight: bold; }
+    .reste-zero { color: var(--vert); font-weight: bold; }
+
+    #footerTable {
+      overflow-x: auto;
+      margin-top: 0;
+    }
+
+    #footerTable td {
+      background: #d9e8ff;
+      font-weight: bold;
+    }
+
+    #receiptBox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      overflow: auto;
+      padding: 16px;
+      background: #fff;
+    }
+
+    #receipt {
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 18px;
+      border: 2px solid var(--bleu);
+      border-radius: 12px;
+    }
+
+    .receipt-line {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 2px;
+      border-bottom: 1px solid #eee;
+    }
+
+    .receipt-line span { color: #555; }
+    .receipt-total { margin-top: 8px; background: var(--bleu-clair); }
+    .receipt-rest { background: #fff0f0; }
+
+    @media (max-width: 520px) {
+      body { padding: 8px; }
+      .header h1 { font-size: 17px; }
+      .dashboard { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media print {
+      .no-print { display: none !important; }
+      body { padding: 0; background: #fff; }
+      #receiptBox { position: static; display: block !important; }
+      body.print-table #receiptBox { display: none !important; }
+      body:not(.print-table) #app { display: none !important; }
+    }
+  </style>
 </head>
+
 <body>
-<div class="header">
-<div class="logo">TI</div>
-<div style="text-align:left"><h1>TABLEUR INFORMATIQUE</h1><p>Gestion des Crédits Clients - Likasi - En Dollars $</p></div>
-</div>
-<div style="text-align:center; margin:10px;">
-  <button id="btnVerrouiller" onclick="verrouillerPage()" style="background:#dc3545; color:white; padding:10px 15px; border:none; border-radius:8px; font-weight:bold;">🔒 Verrouiller</button>
-  <button id="btnDeverrouiller" onclick="deverrouillerPage()" style="background:#28a745; color:white; padding:10px 15px; border:none; border-radius:8px; font-weight:bold;">🔓 Déverrouiller</button>
-  <span id="etatPage" style="font-weight:bold; margin-left:10px; color:#28a745;">🔓 DÉVERROUILLÉE</span>
-</div>
-<div class="dashboard">
-<div class="card bleu"><b id="dClients">0</b><span>Clients Total</span></div>
-<div class="card vert"><b id="dPaye">0</b><span>Clients Payés</span></div>
-<div class="card rouge"><b id="dNonPaye">0</b><span>Non Payés</span></div>
-<div class="card rouge"><b id="dRetard">0</b><span>⚠️ EN RETARD</span></div>
-<div class="card bleu"><b id="tPrete">$ 0</b><span>Total Prêté</span></div>
-<div class="card vert"><b id="tProfit">$ 0</b><span>Total Profit</span></div>
-<div class="card orange"><b id="tReste">$ 0</b><span>À Récupérer</span></div>
-<div class="card bleu"><b id="tRemb">$ 0</b><span>Total Rembourse</span></div>
-<div class="card vert"><b id="tCapital">$ 0</b><span>Capital Actuel</span></div>
-</div>
-<div class="box">
-<b>⚙️ RÉGLAGES</b><br><br>
-Taux 1$ = <input id="taux" type="number" value="2800" style="width:100px" oninput="changerTaux()"> Fc<br>
-<label style="font-size:13px"><input type="checkbox" id="afficherFranc" onchange="calculer()"> Afficher en Franc (utilise le Taux)</label>
-</div>
-<div class="box">
-Capital de départ : <input id="capital" type="number" value="1000" style="width:100px" oninput="calculer()"> $<br>
-Pourcentage : <input id="pourcGlobal" type="number" value="30" style="width:60px" oninput="changerPourc()"> %<br>
-<b id="evolCapital">📈 CAPITAL AGRANDIT</b>
-</div>
-<div class="box">
-<b>📊 GRAPHIQUE DE TON CAPITAL</b><br>
-<canvas id="graph" width="340" height="140"></canvas><br>
-<span style="font-size:12px"><span style="color:#007bff">■ Prêté</span> <span style="color:#28a745">■ Profit</span> <span style="color:#dc3545">■ À Récupérer</span></span>
-</div>
-<div style="display:flex; gap:10px; flex-wrap:wrap; margin:10px 0;">
-  <div id="boxRetard" style="flex:1; min-width:250px; background:#ffe5e5; border:2px solid red; border-radius:10px; padding:12px; text-align:center;">
-    <div style="font-weight:bold; color:red; font-size:16px;">🔴 CLIENTS EN RETARD</div>
-    <div id="listeRetard" style="font-size:15px; margin-top:6px; color:#333;">Aucun retard - Bravo Président !</div>
-    <div id="totalRetard" style="font-weight:bold; margin-top:6px;"></div>
+  <div class="header">
+    <div class="logo">TI</div>
+    <div>
+      <h1>TABLEUR INFORMATIQUE</h1>
+      <p>Gestion des crédits clients — Likasi</p>
+    </div>
   </div>
-  <div style="flex:1; min-width:250px; background:#e8f5e9; border:2px solid green; border-radius:10px; padding:12px; text-align:center;">
-    <div style="font-weight:bold; color:green; font-size:16px;">📅 CE MOIS-CI</div>
-    <div id="totalMois" style="font-size:18px; margin-top:6px; font-weight:bold;">Profit du mois : 0 $</div>
-    <div id="totalMoisRemb" style="font-size:14px; margin-top:4px;">À récupérer ce mois : 0 $</div>
+
+  <div class="lockbar no-print">
+    <button id="lockButton" class="btn-rouge" type="button">🔒 Verrouiller</button>
+    <input id="unlockCode" type="password" inputmode="numeric" placeholder="Code secret" style="width:130px">
+    <button id="unlockButton" class="btn-vert" type="button">🔓 Déverrouiller</button>
+    <span id="lockState" style="margin-left:8px;color:#198754;font-weight:bold">🔓 DÉVERROUILLÉE</span>
   </div>
-</div>
-<div class="box no-print">
-🔍 Recherche : <input id="recherche" placeholder="Nom, Code ou Téléphone..." oninput="filtrer()" style="width:80%"><br><br>
-<select id="selMois" style="padding:8px; border-radius:8px; font-weight:bold;">
-<option>Janvier</option><option>Février</option><option>Mars</option><option>Avril</option><option>Mai</option><option>Juin</option><option>Juillet</option><option>Août</option><option>Septembre</option><option>Octobre</option><option>Novembre</option><option>Décembre</option>
-</select>
-<select id="selAnnee" style="padding:8px; border-radius:8px; font-weight:bold;">
-<option>2025</option><option selected>2026</option><option>2027</option><option>2028</option>
-</select>
-<button onclick="cloturerMois()" style="background:#6f42c1">📦 CLÔTURER LE MOIS</button>
-<button onclick="afficherHistorique()" style="background:#ff9800">📂 VOIR HISTORIQUE</button><br>
-<button onclick="calculer();sauvegarderMaintenant()" class="btnVert">CALCULER + SAUVEGARDER</button><br>
-<button onclick="window.print()" class="btnNoir">🖨️ IMPRIMER / PDF</button>
-<button onclick="exporterWord()" class="btnOrange">📄 EXPORTER VERS WORD</button><br>
-<button onclick="telechargerSauvegarde()" class="btnVert" style="background:#0b2e59">💾 TÉLÉCHARGER LA SAUVEGARDE</button>
-<label class="btnRecu" style="display:inline-block; padding:9px 11px; margin:3px; border-radius:8px; background:#6f42c1; color:white; font-weight:bold; cursor:pointer; font-size:13px;">📂 CHARGER UNE SAUVEGARDE
-<input type="file" id="fichierSauvegarde" accept=".json,application/json" onchange="chargerSauvegarde(event)" style="display:none;">
-</label>
-</div>
-<div id="sauvegardeInfo">💾 Sauvegarde automatique activée</div>
-<div id="boxHistorique" style="display:none; background:white; padding:12px; border-radius:10px; margin-top:10px;">
-<b>📂 HISTORIQUE DES MOIS</b><br><br>
+
+  <main id="app">
+    <section class="dashboard">
+      <div class="card bleu"><b id="dClients">0</b><span>Clients</span></div>
+      <div class="card vert"><b id="dPaye">0</b><span>Payés</span></div>
+      <div class="card rouge"><b id="dNonPaye">0</b><span>À payer</span></div>
+      <div class="card rouge"><b id="dRetard">0</b><span>En retard</span></div>
+      <div class="card bleu"><b id="dPrete">$ 0</b><span>Total prêté</span></div>
+      <div class="card vert"><b id="dProfit">$ 0</b><span>Profit prévu</span></div>
+      <div class="card orange"><b id="dReste">$ 0</b><span>À récupérer</span></div>
+      <div class="card bleu"><b id="dPayeMontant">$ 0</b><span>Total payé</span></div>
+      <div class="card vert"><b id="dCapital">$ 0</b><span>Capital + profit</span></div>
+    </section>
+
+    <section class="box controls no-print">
+      <label>Taux : 1 $ =
+        <input id="taux" type="number" min="1" value="2800" style="width:100px">
+        Fc
+      </label>
+      &nbsp;
+      <label>Pourcentage par défaut :
+        <input id="pourcGlobal" type="number" min="0" value="30" style="width:75px"> %
+      </label>
+      &nbsp;
+      <label>Capital de départ :
+        <input id="capital" type="number" min="0" value="1000" style="width:100px"> $
+      </label>
+      <br>
+      <label><input id="showFrancs" type="checkbox"> Afficher les montants en francs</label>
+    </section>
+
+    <section class="box controls no-print">
+      <input id="recherche" type="search" placeholder="Rechercher nom, code ou téléphone..." style="width:min(100%,480px)">
+      <br><br>
+      <button id="lateFilter" class="btn-rouge" type="button">🔴 Voir les retardataires</button>
+      <button id="currencyDollar" class="btn-vert" type="button">💵 Dollars</button>
+      <button id="currencyFranc" class="btn-orange" type="button">🇨🇩 Francs</button>
+      <button id="addClient" type="button">＋ Ajouter un client</button>
+      <br>
+      <button id="printButton" class="btn-noir" type="button">🖨️ Imprimer / PDF</button>
+      <button id="backupButton" class="btn-vert" type="button">💾 Télécharger la sauvegarde</button>
+      <label class="file-label btn-violet">
+        📂 Charger une sauvegarde
+        <input id="backupFile" type="file" accept=".json,application/json" hidden>
+      </label>
+    </section>
+
+    <div id="saveInfo">💾 Sauvegarde automatique activée</div>
+    <div id="message" role="status"></div>
+
+    <section id="wrapTable">
+      <table id="table">
+        <thead>
+          <tr>
+            <th>Code</th><th>Nom</th><th>Téléphone</th><th>Montant prêté ($)</th>
+            <th>Date crédit</th><th>Date limite</th><th>%</th><th>Profit</th>
+            <th>Total dû</th><th>Payé ($)</th><th>Reste</th><th>Statut</th><th class="no-print">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="clients"></tbody>
+      </table>
+    </section>
+
+    <section id="footerTable">
+      <table>
+        <tbody>
+          <tr>
+            <td>TOTAUX</td>
+            <td id="fPrete">$ 0</td>
+            <td id="fProfit">$ 0</td>
+            <td id="fDu">$ 0</td>
+            <td id="fPaye">$ 0</td>
+            <td id="fReste">$ 0</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <div class="box controls no-print">
+      <button id="printTable" class="btn-noir" type="button">🖨️ Imprimer le tableau</button>
+    </div>
+
+    <p style="text-align:center;color:#666;font-size:12px">
+      © TABLEUR INFORMATIQUE — Les crédits sont saisis en dollars.
+    </p>
+  </main>
+
+  <section id="receiptBox">
+    <div id="receipt"></div>
+    <div class="no-print" style="text-align:center;margin-top:14px">
+      <button id="printReceipt" class="btn-noir" type="button">🖨️ Imprimer le reçu</button>
+      <button id="closeReceipt" class="btn-rouge" type="button">Fermer</button>
+    </div>
+  </section>
+
+  <script>
+    "use strict";
+
+    const STORAGE_KEY = "tableur_informatique_v1";
+    const SECRET_CODE = "2026";
+    let locked = false;
+    let lateOnly = false;
+    let saveTimer;
+
+    const $ = id => document.getElementById(id);
+    const clientsBody = $("clients");
+
+    function escapeHTML(value) {
+      return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;",
+        '"': "&quot;", "'": "&#39;"
+      })[char]);
+    }
+
+    function notify(text) {
+      $("message").textContent = text;
+      clearTimeout(notify.timer);
+      notify.timer = setTimeout(() => $("message").textContent = "", 3500);
+    }
+
+    function dollarsToDisplay(value) {
+      const amount = Number(value) || 0;
+      if ($("showFrancs").checked) {
+        const rate = Number($("taux").value) || 2800;
+        return "Fc " + Math.round(amount * rate).toLocaleString("fr-FR");
+      }
+      return "$ " + amount.toLocaleString("fr-FR");
+    }
+
+    function createRow(client = {}) {
+      const row = document.createElement("tr");
+      const percent = client.pourc ?? $("pourcGlobal").value ?? 30;
+
+      row.innerHTML = `
+        <td><input class="code" placeholder="C001" value="${escapeHTML(client.code)}"></td>
+        <td><input class="nom" placeholder="Nom du client" value="${escapeHTML(client.nom)}"></td>
+        <td><input class="tel" placeholder="097..." value="${escapeHTML(client.tel)}"></td>
+        <td><input class="montant" type="number" min="0" value="${escapeHTML(client.montant)}"></td>
+        <td><input class="date" type="date" value="${escapeHTML(client.date)}"></td>
+        <td><input class="dateLimite" type="date" value="${escapeHTML(client.dateLimite)}"></td>
+        <td><input class="pourc" type="number" min="0" value="${escapeHTML(percent)}"></td>
+        <td class="profit">$ 0</td>
+        <td class="du">$ 0</td>
+        <td><input class="paye" type="number" min="0" value="${escapeHTML(client.paye ?? 0)}"></td>
+        <td class="reste">$ 0</td>
+        <td class="statut">Non payé</td>
+        <td class="no-print">
+          <button class="btn-whatsapp action-whatsapp" type="button">WhatsApp</button>
+          <button class="btn-violet action-receipt" type="button">Reçu</button>
+          <button class="btn-rouge action-delete" type="button">X</button>
+        </td>`;
+
+      clientsBody.appendChild(row);
+      updateRow(row);
+      return row;
+    }
+
+    function getRowData(row) {
+      const value = selector => row.querySelector(selector).value;
+      return {
+        code: value(".code"),
+        nom: value(".nom"),
+        tel: value(".tel"),
+        montant: value(".montant"),
+        date: value(".date"),
+        dateLimite: value(".dateLimite"),
+        pourc: value(".pourc"),
+        paye: value(".paye")
+      };
+    }
+
+    function updateRow(row) {
+      const montant = Number(row.querySelector(".montant").value) || 0;
+      const pourc = Number(row.querySelector(".pourc").value) || 0;
+      const paye = Number(row.querySelector(".paye").value) || 0;
+      const profit = Math.round(montant * pourc / 100);
+      const totalDu = montant + profit;
+      const reste = Math.max(0, totalDu - paye);
+
+      row.querySelector(".profit").textContent = dollarsToDisplay(profit);
+      row.querySelector(".du").textContent = dollarsToDisplay(totalDu);
+
+      const resteCell = row.querySelector(".reste");
+      resteCell.textContent = dollarsToDisplay(reste);
+      resteCell.className = "reste " + (reste <= 0 && totalDu > 0 ? "reste-zero" : "reste-positif");
+
+      const statut = row.querySelector(".statut");
+      if (montant <= 0) {
+        statut.textContent = "—";
+      } else if (reste <= 0) {
+        statut.innerHTML = '<span class="badge badge-ok">Payé</span>';
+      } else if (paye > 0) {
+        statut.textContent = "Payé partiel";
+      } else {
+        statut.textContent = "Non payé";
+      }
+
+      const limit = row.querySelector(".dateLimite").value;
+      const isLate = Boolean(limit && reste > 0 &&
+        new Date(limit + "T00:00:00") < new Date(new Date().toDateString()));
+
+      row.classList.toggle("retard", isLate);
+      row.dataset.late = isLate ? "1" : "0";
+    }
+
+    function recalculate(save = true) {
+      const rows = [...clientsBody.querySelectorAll("tr")];
+      let loaned = 0, profitTotal = 0, dueTotal = 0, paidTotal = 0, remainingTotal = 0;
+      let paidCount = 0, unpaidCount = 0, lateCount = 0;
+
+      rows.forEach(row => {
+        updateRow(row);
+        const montant = Number(row.querySelector(".montant").value) || 0;
+        const pourc = Number(row.querySelector(".pourc").value) || 0;
+        const paye = Number(row.querySelector(".paye").value) || 0;
+        const profit = Math.round(montant * pourc / 100);
+        const due = montant + profit;
+        const reste = Math.max(0, due - paye);
+
+        loaned += montant;
+        profitTotal += profit;
+        dueTotal += due;
+        paidTotal += paye;
+        remainingTotal += reste;
+
+        if (montant > 0 && reste <= 0) paidCount++;
+        else if (montant > 0) unpaidCount++;
+        if (row.dataset.late === "1") lateCount++;
+
+        row.style.display = lateOnly && row.dataset.late !== "1" ? "none" : "";
+      });
+
+      $("dClients").textContent = rows.length;
+      $("dPaye").textContent = paidCount;
+      $("dNonPaye").textContent = unpaidCount;
+      $("dRetard").textContent = lateCount;
+      $("dPrete").textContent = dollarsToDisplay(loaned);
+      $("dProfit").textContent = dollarsToDisplay(profitTotal);
+      $("dReste").textContent = dollarsToDisplay(remainingTotal);
+      $("dPayeMontant").textContent = dollarsToDisplay(paidTotal);
+
+      const capital = Number($("capir>
 <select id="selHistorique" onchange="voirMoisChoisi()" style="width:100%; padding:10px; border-radius:8px; font-weight:bold; margin-bottom:10px;">
 <option value="">-- Choisir un mois --</option>
 </select>
