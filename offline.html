@@ -1,107 +1,160 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="UTF-8">
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TABLEUR INFORMATIQUE</title>
 <style>
 body{font-family:Arial;padding:10px;background:#eef2f7;margin:0}
-.header{background:#0b2e59;color:#fff;padding:14px;text-align:center;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:12px}
-.logo{width:55px;height:55px;background:#ff7a00;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:bold;color:#fff;border:3px solid #fff}
-.dashboard{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:12px 0}
-.card{background:#fff;padding:10px;border-radius:10px;text-align:center}
-.card b{font-size:18px;display:block}
-.box{background:#fff;padding:12px;border-radius:10px;margin:10px 0;text-align:center}
-button{padding:9px 11px;margin:3px;border:none;border-radius:8px;background:#007bff;color:#fff;font-weight:bold;cursor:pointer}
-.btnRouge{background:#dc3545}.btnVert{background:#28a745}.btnNoir{background:#222}.btnOrange{background:#2b579a}.btnW{background:#25D366}.btnRecu{background:#6f42c1}
-#wrapTable{overflow-x:auto;background:#fff;border:1px solid #ccc}
-#table{min-width:1400px;border-collapse:collapse;font-size:14px}
-#table th,#table td{padding:10px 8px;white-space:nowrap;text-align:left;border-bottom:1px solid #eee}
-#table th{background:#0b2e59;color:#fff}
-#table input,#table select{font-size:14px;padding:6px 4px;width:70px}
-#table td:nth-child(2) input{width:165px}#table input[type=date]{width:135px}
-.total td{background:#d9e8ff;font-weight:bold}.bon{background:#d4edda}.moyen{background:#fff3cd}.mauvais{background:#f8d7da}
-.retard{background:#ffe0e0!important}.badgeRetard{background:#dc3545;color:#fff;padding:3px 6px;border-radius:10px;font-size:11px;font-weight:bold}.badgeOK{background:#28a745;color:#fff;padding:3px 6px;border-radius:10px;font-size:11px}
-#recuBox{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:#fff;z-index:999;padding:15px;overflow:auto}
-.recu-card{border:2px solid #0b2e59;border-radius:12px;padding:18px;max-width:480px;margin:auto}
-.recu-ligne{display:flex;justify-content:space-between;padding:9px 2px;border-bottom:1px solid #e5e5e5}
-@media print{.no-print{display:none!important}}
-</style></head>
+h1{background:#0b2e59;color:#fff;padding:12px;text-align:center;border-radius:10px;font-size:20px}
+.box{background:#fff;padding:10px;border-radius:10px;margin:8px 0;text-align:center}
+button{padding:9px 10px;margin:3px;border:none;border-radius:8px;background:#007bff;color:#fff;font-weight:bold}
+.btnR{background:#dc3545}.btnV{background:#28a745}.btnN{background:#222}.btnO{background:#ff9800}
+table{width:100%;border-collapse:collapse;background:#fff;font-size:13px}
+th{background:#0b2e59;color:#fff;padding:8px}td{padding:6px;border-bottom:1px solid #eee}
+input,select{padding:6px;width:75px}td input{width:70px}
+.retard{background:#ffe0e0}
+#recu{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:#fff;padding:15px;overflow:auto}
+</style>
+</head>
 <body>
-<div class="header"><div class="logo">TI</div><div style="text-align:left"><h1>TABLEUR INFORMATIQUE</h1><p>Gestion des Crédits Clients - Likasi - En Dollars $</p></div></div>
-<div style="text-align:center;margin:10px;">
-<button onclick="verrouillerPage()" style="background:#dc3545">🔒 Verrouiller</button>
-<button onclick="deverrouillerPage()" style="background:#28a745">🔓 Déverrouiller</button>
-<span id="etatPage" style="font-weight:bold;color:#28a745;">🔓 DÉVERROUILLÉE</span>
+<h1>TABLEUR INFORMATIQUE<br><span style="font-size:12px">Likasi - En Dollars $</span></h1>
+
+<div class="box">
+<b>Clients:</b> <span id="dClients">0</span> | <b>Payés:</b> <span id="dPaye">0</span> | <b>Retard:</b> <span id="dRetard" style="color:red">0</span><br><br>
+<b>Prêté:</b> <span id="tPrete">$ 0</span> | <b>Profit:</b> <span id="tProfit">$ 0</span><br>
+<b>À Récupérer:</b> <span id="tReste" style="color:red">$ 0</span> | <b>Capital:</b> <span id="tCapital">$ 0</span>
 </div>
-<div class="dashboard">
-<div class="card"><b id="dClients">0</b><span>Clients Total</span></div>
-<div class="card"><b id="dPaye">0</b><span>Payés</span></div>
-<div class="card"><b id="dNonPaye">0</b><span>Non Payés</span></div>
-<div class="card"><b id="dRetard">0</b><span>⚠️ EN RETARD</span></div>
-<div class="card"><b id="tPrete">$ 0</b><span>Total Prêté</span></div>
-<div class="card"><b id="tProfit">$ 0</b><span>Total Profit</span></div>
-<div class="card"><b id="tReste">$ 0</b><span>À Récupérer</span></div>
-<div class="card"><b id="tRemb">$ 0</b><span>Total Rembourse</span></div>
-<div class="card"><b id="tCapital">$ 0</b><span>Capital Actuel</span></div>
+
+<div class="box">
+Capital: <input id="capital" type="number" value="1000" oninput="calculer()"> $<br>
+Pourcentage: <input id="pourcGlobal" type="number" value="30" oninput="changerPourc()"> %<br>
+Taux: <input id="taux" type="number" value="2800" oninput="calculer()"> Fc
+<label><input type="checkbox" id="afficherFranc" onchange="calculer()"> Voir en Fc</label>
 </div>
-<div class="box">Taux 1$ = <input id="taux" type="number" value="2800" style="width:100px" oninput="changerTaux()"> Fc<br>
-<label><input type="checkbox" id="afficherFranc" onchange="calculer()"> Afficher en Franc</label><br><br>
-Capital : <input id="capital" type="number" value="1000" style="width:100px" oninput="calculer()"> $<br>
-Pourcentage : <input id="pourcGlobal" type="number" value="30" style="width:60px" oninput="changerPourc()"> %<br>
-<b id="evolCapital">📈 CAPITAL AGRANDIT</b></div>
-<div class="box"><b>📊 GRAPHIQUE</b><br><canvas id="graph" width="340" height="140"></canvas></div>
-<div class="box" style="background:#ffe5e5;border:2px solid red;"><b>🔴 CLIENTS EN RETARD</b><div id="listeRetard">Aucun retard - Bravo Président !</div><div id="totalRetard" style="font-weight:bold"></div>
-<div style="margin-top:8px"><b>📅 CE MOIS</b><div id="totalMois">Profit du mois : 0 $</div><div id="totalMoisRemb">À récupérer ce mois : 0 $</div></div></div>
-<div class="box no-print">
-🔍 <input id="recherche" placeholder="Nom, Code ou Téléphone..." oninput="filtrer()" style="width:80%"><br><br>
-<select id="selMois"><option>Janvier</option><option>Février</option><option>Mars</option><option>Avril</option><option>Mai</option><option>Juin</option><option>Juillet</option><option>Août</option><option>Septembre</option><option>Octobre</option><option>Novembre</option><option>Décembre</option></select>
-<select id="selAnnee"><option>2025</option><option selected>2026</option><option>2027</option><option>2028</option></select>
-<button onclick="cloturerMois()" style="background:#6f42c1">📦 CLÔTURER LE MOIS</button>
-<button onclick="afficherHistorique()" style="background:#ff9800">📂 VOIR HISTORIQUE</button><br>
-<button onclick="calculer();sauvegarderMaintenant()" class="btnVert">CALCULER + SAUVEGARDER</button>
-<button onclick="window.print()" class="btnNoir">🖨️ IMPRIMER / PDF</button>
-<button onclick="exporterWord()" class="btnOrange">📄 EXPORTER VERS WORD</button><br>
-<button onclick="telechargerSauvegarde()" style="background:#0b2e59">💾 TÉLÉCHARGER LA SAUVEGARDE</button>
-<label class="btnRecu" style="display:inline-block;padding:9px 11px;margin:3px;border-radius:8px;background:#6f42c1;color:#fff;font-weight:bold;cursor:pointer;">📂 CHARGER UNE SAUVEGARDE<input type="file" accept=".json" onchange="chargerSauvegarde(event)" style="display:none;"></label>
+
+<div class="box">
+<input id="recherche" placeholder="Rechercher nom..." oninput="filtrer()" style="width:80%"><br>
+<button onclick="filtrerRetard()" class="btnR">🔴 Retardataires</button>
+<button onclick="voirTout()" class="btnN">👁️ Voir Tout</button>
+<button onclick="telecharger()" class="btnV">💾 Télécharger Sauvegarde</button>
+<label style="background:#6f42c1;color:#fff;padding:9px 10px;border-radius:8px;font-weight:bold;cursor:pointer;">📂 Charger<input type="file" accept=".json" onchange="charger(event)" style="display:none"></label>
 </div>
-<div id="sauvegardeInfo" style="text-align:center;font-size:11px;color:#666">💾 Sauvegarde automatique activée</div>
-<div id="boxHistorique" style="display:none;background:#fff;padding:12px;border-radius:10px;margin-top:10px;">
-<b>📂 HISTORIQUE DES MOIS</b><br><br>
-<select id="selHistorique" onchange="voirMoisChoisi()" style="width:100%;padding:10px"><option value="">-- Choisir un mois --</option></select>
-<div id="listeHistorique"></div>
-<button onclick="document.getElementById('boxHistorique').style.display='none'" style="background:#888;">FERMER</button></div>
-<div style="display:flex;gap:8px;justify-content:center;margin:10px 0;flex-wrap:wrap;">
-<button id="btnFiltre" onclick="filtrerRetard()" style="background:#dc3545">🔴 Voir Retardataires</button>
-<button onclick="document.getElementById('afficherFranc').checked=false;calculer()" style="background:#28a745">💵 Dollars</button>
-<button onclick="document.getElementById('afficherFranc').checked=true;calculer()" style="background:#ff9800">🇨🇩 Francs</button>
-<button onclick="filtrerRetardReset()" style="background:#222">👁️ Voir Tout</button></div>
-<div id="wrapTable"><table id="table">
-<tr><th>Code</th><th>Nom</th><th>Téléphone</th><th>Montant $</th><th>Date crédit</th><th>Date Limite</th><th>Alerte</th><th>%</th><th>Profit $</th><th>Rembourse $</th><th>Payé $</th><th>Reste $</th><th>Date Remb.</th><th>Statut</th><th>Évolution</th><th class="no-print">WhatsApp</th><th class="no-print">Reçu</th><th class="no-print">X</th></tr>
-</table></div>
-<table style="width:100%"><tr class="total"><td>TOTAL $</td><td id="ftPrete">0</td><td id="ftProfit">0</td><td id="ftRemb">0</td><td id="ftPaye">0</td><td id="ftReste">0</td></tr></table>
-<div style="text-align:center;margin:10px;"><button onclick="ajouter()">+ Ajouter client</button></div>
-<div id="recuBox"><div id="recuContenu"></div><div style="text-align:center;margin-top:15px">
-<button onclick="window.print()" class="btnNoir">🖨️ IMPRIMER LE REÇU</button>
-<button onclick="document.getElementById('recuBox').style.display='none'" class="btnRouge">FERMER</button></div></div>
+
+<table><tr><th>Nom</th><th>Tél</th><th>Montant</th><th>Date Limite</th><th>%</th><th>Profit</th><th>Total</th><th>Payé</th><th>Reste</th><th>Statut</th><th>X</th></tr><tbody id="corps"></tbody></table>
+
+<div class="box"><b>TOTAL - Prêté:</b> <span id="ftPrete">0</span> | <b>Profit:</b> <span id="ftProfit">0</span> | <b>Reste:</b> <span id="ftReste">0</span></div>
+<div style="text-align:center"><button onclick="ajouter()">+ Ajouter client</button> <button onclick="window.print()" class="btnN">🖨️ Imprimer</button></div>
+
+<div id="recu"><div id="recuContenu"></div><br><button onclick="window.print()" class="btnN">🖨️ Imprimer Reçu</button> <button onclick="document.getElementById('recu').style.display='none'" class="btnR">FERMER</button></div>
+<div id="info" style="text-align:center;font-size:11px;color:#666">💾 Sauvegarde auto</div>
+
 <script>
-let timerSauvegarde=null,filtreRetardActif=false;
-function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+var filtreRetard=false;
 function el(id){return document.getElementById(id);}
-function verrouillerPage(){el("etatPage").innerText="🔒 VERROUILLÉE";el("etatPage").style.color="#dc3545";document.querySelectorAll("#table input, #table select, #table button").forEach(x=>x.disabled=true);}
-function deverrouillerPage(){el("etatPage").innerText="🔓 DÉVERROUILLÉE";el("etatPage").style.color="#28a745";document.querySelectorAll("#table input, #table select, #table button").forEach(x=>x.disabled=false);}
-function sauvegarderMaintenant(){try{let rows=document.querySelectorAll("#table tr"),data=[];for(let i=1;i<rows.length;i++){let r=rows[i];data.push({code:r.querySelector(".code").value,nom:r.querySelector(".nom").value,tel:r.querySelector(".tel").value,montant:r.querySelector(".montant").value,date:r.querySelector(".date").value,dateLimite:r.querySelector(".dateLimite").value,pourc:r.querySelector(".pourc").value,paye:r.querySelector(".paye").value,dateRemb:r.querySelector(".dateRemb").value,statut:r.querySelector(".statut").value,evol:r.querySelector(".evol").value});}localStorage.setItem("clients",JSON.stringify(data));localStorage.setItem("capital",el("capital").value);localStorage.setItem("pourc",el("pourcGlobal").value);localStorage.setItem("taux",el("taux").value);el("sauvegardeInfo").innerText="💾 Sauvegardé à "+new Date().toLocaleTimeString('fr-FR');}catch(e){console.log(e);}}
-function sauvegardeDifferee(){clearTimeout(timerSauvegarde);timerSauvegarde=setTimeout(sauvegarderMaintenant,300);}
-function creerLigne(c={}){let tr=document.createElement("tr");let pourc=c.pourc!==undefined&&c.pourc!==""?c.pourc:(el("pourcGlobal").value||30);tr.innerHTML=`<td><input class="code" value="${esc(c.code)}" placeholder="C001" oninput="calculer()"></td><td><input class="nom" value="${esc(c.nom)}" placeholder="Nom" oninput="calculer()"></td><td><input class="tel" value="${esc(c.tel)}" placeholder="097..." oninput="calculer()"></td><td><input class="montant" type="number" value="${esc(c.montant)}" placeholder="0" oninput="calculer()"></td><td><input class="date" type="date" value="${esc(c.date)}" oninput="calculer()"></td><td><input class="dateLimite" type="date" value="${esc(c.dateLimite)}" oninput="calculer()"></td><td class="alerte">-</td><td><input class="pourc" type="number" value="${esc(pourc)}" oninput="calculer()" style="width:50px">%</td><td class="profit">0</td><td class="remb">0</td><td><input class="paye" type="number" value="${esc(c.paye??0)}" oninput="calculer()"></td><td class="reste">0</td><td><input class="dateRemb" type="date" value="${esc(c.dateRemb)}" oninput="calculer()"></td><td><select class="statut" onchange="calculer()"><option>Non payé</option><option>Payé partiel</option><option>Payé</option></select></td><td><select class="evol" onchange="colorEvol(this);calculer()"><option>Bon</option><option>Moyen</option><option>Mauvais</option></select></td><td class="no-print"><button class="btnW" onclick="whatsapp(this)">💬 WhatsApp</button></td><td class="no-print"><button class="btnRecu" onclick="voirRecu(this)">🧾 Reçu</button></td><td class="no-print"><button class="btnRouge" onclick="supprimer(this)">X</button></td>`;el("table").appendChild(tr);if(c.statut)tr.querySelector(".statut").value=c.statut;if(c.evol)tr.querySelector(".evol").value=c.evol;colorEvol(tr.querySelector(".evol"));tr.querySelectorAll("input,select").forEach(x=>x.addEventListener("change",sauvegarderMaintenant));}
-function changerPourc(){let v=el("pourcGlobal").value||30;document.querySelectorAll(".pourc").forEach(i=>i.value=v);calculer();sauvegarderMaintenant();}
-function changerTaux(){calculer();sauvegarderMaintenant();}
-function colorEvol(sel){sel.classList.remove("bon","moyen","mauvais");if(sel.value=="Bon")sel.classList.add("bon");if(sel.value=="Moyen")sel.classList.add("moyen");if(sel.value=="Mauvais")sel.classList.add("mauvais");}
-function ajouter(){creerLigne({});calculer();sauvegarderMaintenant();}
-function supprimer(btn){if(confirm("Supprimer ce client ?")){btn.closest("tr").remove();calculer();sauvegarderMaintenant();}}
-function calculer(){let rows=document.querySelectorAll("#table tr");let capital=Number(el("capital").value||0),pourcGlobal=Number(el("pourcGlobal").value||30),taux=Number(el("taux").value||2800),enFranc=el("afficherFranc").checked;let totPrete=0,totProfit=0,totRemb=0,totPaye=0,totReste=0,nbPaye=0,nbNon=0,nbRetard=0,listeRetard=[],totalRetardMontant=0;let aujourd=new Date();aujourd.setHours(0,0,0,0);for(let i=1;i<rows.length;i++){let r=rows[i],montant=Number(r.querySelector(".montant").value||0),pourc=Number(r.querySelector(".pourc").value||pourcGlobal),paye=Number(r.querySelector(".paye").value||0),profit=Math.round(montant*pourc/100),remb=montant+profit,reste=remb-paye;r.querySelector(".profit").innerText=profit;r.querySelector(".remb").innerText=remb;r.querySelector(".reste").innerText=reste;r.querySelector(".reste").style.color=reste<=0?"green":"red";let st=r.querySelector(".statut");if(reste<=0&&montant>0)st.value="Payé";else if(paye>0&&montant>0)st.value="Payé partiel";else if(montant>0)st.value="Non payé";if(st.value=="Payé")nbPaye++;else nbNon++;let lim=r.querySelector(".dateLimite").value,al=r.querySelector(".alerte"),enRetard=false;if(lim&&reste>0&&new Date(lim)<aujourd)enRetard=true;if(enRetard){al.innerHTML='<span class="badgeRetard">⚠️ EN RETARD</span>';r.classList.add("retard");nbRetard++;listeRetard.push(r.querySelector(".nom").value||"Sans nom");totalRetardMontant+=reste;}else if(reste<=0&&montant>0){al.innerHTML='<span class="badgeOK">✅ OK</span>';r.classList.remove("retard");}else{al.innerHTML='-';r.classList.remove("retard");}if(filtreRetardActif)r.style.display=enRetard?"":"none";totPrete+=montant;totProfit+=profit;totRemb+=remb;totPaye+=paye;totReste+=reste;}let fmt=enFranc?(v=>"Fc "+Math.round(v*taux).toLocaleString('fr-FR')):(v=>"$ "+v);el("dClients").innerText=rows.length-1;el("dPaye").innerText=nbPaye;el("dNonPaye").innerText=nbNon;el("dRetard").innerText=nbRetard;el("tPrete").innerText=fmt(totPrete);el("tProfit").innerText=fmt(totProfit);el("tReste").innerText=fmt(totReste);el("tRemb").innerText=fmt(totRemb);el("tCapital").innerText=fmt(capital+totProfit);el("ftPrete").innerText=fmt(totPrete);el("ftProfit").innerText=fmt(totProfit);el("ftRemb").innerText=fmt(totRemb);el("ftPaye").innerText=fmt(totPaye);el("ftReste").innerText=fmt(totReste);el("evolCapital").innerText=totProfit>0?"📈 CAPITAL AGRANDIT + "+fmt(totProfit):"— CAPITAL STABLE";el("listeRetard").innerText=listeRetard.length?listeRetard.join(", "):"Aucun retard - Bravo Président !";el("totalRetard").innerText=listeRetard.length?"Total retard : "+fmt(totalRetardMontant):"";el("totalMois").innerText="Profit du mois : "+fmt(totProfit);el("totalMoisRemb").innerText="À récupérer ce mois : "+fmt(totReste);dessinerGraph(totPrete,totProfit,totReste);sauvegardeDifferee();}
-function dessinerGraph(prete,profit,reste){let c=el("graph");if(!c)return;let ctx=c.getContext("2d");ctx.clearRect(0,0,c.width,c.height);let max=Math.max(prete,profit,reste,1),vals=[prete,profit,reste],colors=["#007bff","#28a745","#dc3545"],labels=["Prêté","Profit","À Récup."];vals.forEach((v,i)=>{let h=(v/max)*100;ctx.fillStyle=colors[i];ctx.fillRect(40+i*90,120-h,60,h);ctx.fillStyle="#222";ctx.font="bold 12px Arial";ctx.textAlign="center";ctx.fillText("$"+v,70+i*90,115-h);ctx.fillText(labels[i],70+i*90,135);});}
-function whatsapp(btn){let r=btn.closest("tr"),nom=r.querySelector(".nom").value||"Client",tel=r.querySelector(".tel").value||"",reste=r.querySelector(".reste").innerText,lim=r.querySelector(".dateLimite").value||"",tc=tel.replace(/[^0-9]/g,"");if(tc.startsWith("0"))tc="243"+tc.substring(1);if(!tc){alert("Pas de numéro");return;}let msg=`Bonjour ${nom}, c'est TABLEUR INFORMATIQUE. Rappel : il vous reste $ ${reste} à payer. Date limite : ${lim}. Merci.`;window.open("https://wa.me/"+tc+"?text="+encodeURIComponent(msg),"_blank");}
-function voirRecu(btn){calculer();let r=btn.closest("tr"),nom=r.querySelector(".nom").value||"-",tel=r.querySelector(".tel").value||"-",montant=Number(r.querySelector(".montant").value||0),pourc=Number(r.querySelector(".pourc").value||30),paye=Number(r.querySelector(".paye").value||0),profit=Math.round(montant*pourc/100),remb=montant+profit,reste=remb-paye,dateR=r.querySelector(".dateRemb").value||new Date().toLocaleDateString('fr-FR'),code=r.querySelector(".code").value||"-";el("recuContenu").innerHTML=`<div class="recu-card"><div style="text-align:center"><h2 style="color:#0b2e59">TABLEUR INFORMATIQUE</h2><p>Lubumbashi - Reçu de Paiement</p><hr></div><div class="recu-ligne"><span>Reçu N°</span><b>${esc(code)}</b></div><div class="recu-ligne"><span>Date</span><b>${esc(dateR)}</b></div><div class="recu-ligne"><span>Client</span><b>${esc(nom)}</b></div><div class="recu-ligne"><span>Téléphone</span><b>${esc(tel)}</b></div><div class="recu-ligne"><span>Montant Crédité</span><b>$ ${montant}</b></div><div class="recu-ligne"><span>Profit (${pourc}%)</span><b>$ ${profit}</b></div><div class="recu-ligne"><span>Total à Rembourser</span><b>$ ${remb}</b></div><div class="recu-ligne"><span>Montant Payé</span><b>$ ${paye}</b></div><div class="recu-ligne"><span>Reste à Payer</span><b>$ ${reste}</b></div><p style="text-align:center;margin-top:16px">Merci pour votre confiance !</p></div>`;el("recuBox").style.display="block";}
-function cloturerMois(){calculer();let rows=document.querySelectorAll("#table tr");if(rows.length<=1){alert("Tableau vide !");return;}let mois=el("selMois").value+" "+el("selAnnee").value;if(!confirm("Clôturer "+mois+" ?"))return;let clients=[];for(let i=1;i<rows.length;i++){let r=rows[i];clients.push({code:r.querySelector(".code").value,nom:r.querySelector(".nom").value,tel:r.querySelector(".tel").value,montant:r.querySelector(".montant").value,pourc:r.querySelector(".pourc").value,paye:r.querySelector(".paye").value,dateRemb:r.querySelector(".dateRemb").value,statut:r.querySelector(".statut").value});}let hist=JSON.parse(localStorage.getItem("historique_mois")||"[]");hist.push({mois:mois,date:new Date().toLocaleDateString('fr-FR'),totalPrete:el("tPrete").innerText,totalProfit:el("tProfit").innerText,totalReste:el("tReste").innerText,clients:clients});localStorage.setItem("historique_mois",JSON.stringify(hist));for(let i=rows.length-1;i>=1;i--)rows[i].remove();calculer();sauvegarderMaintenant();alert("✅ Mois "+mois+" clôturé !");}
-function afficherHistorique(){let hist=JSON.parse(localStorage.getItem("historique_mois")||"[]"),sel=el("selHistorique");sel.innerHTML="<option value=''>-- Choisir un mois --</option>";hist.forEach((m,idx)=>{sel.innerHTML+="<option value='"+idx+"'>"+esc(m.mois)+" ("+m.clients.length+" clients)</option>";});el("listeHistorique").innerHTML=hist.length==0?"Aucun mois clôturé.":"Choisis un mois 👆";el("boxHistorique").style.display="block";}
-function voirMoisChoisi(){let idx=el("selHistorique").value;if(idx==="")return;let hist=JSON.parse(localStorage.getItem("historique_mois")||"[]"),m=hist[idx];el("listeHistorique").innerHTML="<div><b>"+esc(m.mois)+"</b> - "+esc(m.date)+"<br>Prêté: "+esc(m.totalPrete)+" | Profit: "+esc(m.totalProfit)+" | Reste: "+esc(m.totalReste)+"<br><button onclick='reprendreMois("+idx+")' class='btnVert'>↩️ Reprendre</button> <button onclick='voirDetailMois("+idx+")' style='background:#0b2e59'>👁️ Détail</button></div>";}
-function reprendreMois(idx){let hist=JSON.parse(localStorage.getItem("historique_mois")||"[]"),m=hist[idx];if(!confirm("Reprendre "+m.clients.length+" clients ?"))return;m.clients.forEach(c=>{creerLigne({code:c.code,nom:c.nom,tel:c.tel,montant:"",pourc:c.pourc,paye:0,statut:"Non payé"});});calculer();sauvegarderMaintenant();alert("✅ Clients repris !");}
-function voirDetailMois(idx){let hist=JSON.parse(localStorage.getItem("historique_mois")||"[]"),m=hist[idx],txt="📂 "+m.mois+"\n\n";m
+function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function sauvegarder(){
+  var lignes=document.querySelectorAll("#corps tr"); var data=[];
+  for(var i=0;i<lignes.length;i++){var r=lignes[i]; data.push({nom:r.querySelector(".nom").value,tel:r.querySelector(".tel").value,montant:r.querySelector(".montant").value,limite:r.querySelector(".limite").value,pourc:r.querySelector(".pourc").value,paye:r.querySelector(".paye").value});}
+  try{localStorage.setItem("ti_clients",JSON.stringify(data));localStorage.setItem("ti_capital",el("capital").value);localStorage.setItem("ti_pourc",el("pourcGlobal").value);localStorage.setItem("ti_taux",el("taux").value);el("info").innerHTML="💾 Sauvegardé à "+new Date().toLocaleTimeString('fr-FR');}catch(e){}
+}
+function creer(c){
+  c=c||{}; var tr=document.createElement("tr");
+  tr.innerHTML='<td><input class="nom" value="'+esc(c.nom)+'" placeholder="Nom" oninput="calculer()" style="width:110px"></td>'
+  +'<td><input class="tel" value="'+esc(c.tel)+'" placeholder="097..." oninput="calculer()" style="width:95px"></td>'
+  +'<td><input class="montant" type="number" value="'+esc(c.montant)+'" placeholder="0" oninput="calculer()"></td>'
+  +'<td><input class="limite" type="date" value="'+esc(c.limite)+'" oninput="calculer()" style="width:125px"></td>'
+  +'<td><input class="pourc" type="number" value="'+esc(c.pourc||el("pourcGlobal").value)+'" oninput="calculer()" style="width:50px"></td>'
+  +'<td class="profit">0</td><td class="total">0</td>'
+  +'<td><input class="paye" type="number" value="'+esc(c.paye||0)+'" oninput="calculer()"></td>'
+  +'<td class="reste">0</td><td class="statut">-</td>'
+  +'<td><button onclick="voirRecu(this)" style="background:#6f42c1">🧾</button> <button onclick="whatsapp(this)" style="background:#25D366">💬</button> <button onclick="supprimer(this)" class="btnR">X</button></td>';
+  el("corps").appendChild(tr);
+  tr.querySelectorAll("input").forEach(function(x){x.addEventListener("change",sauvegarder);});
+}
+function changerPourc(){var v=el("pourcGlobal").value||30;document.querySelectorAll(".pourc").forEach(function(i){i.value=v;});calculer();sauvegarder();}
+function ajouter(){creer({});calculer();sauvegarder();}
+function supprimer(b){if(confirm("Supprimer ?")){b.closest("tr").remove();calculer();sauvegarder();}}
+function calculer(){
+  var lignes=document.querySelectorAll("#corps tr");
+  var capital=Number(el("capital").value||0), taux=Number(el("taux").value||2800), enFc=el("afficherFranc").checked;
+  var totPrete=0,totProfit=0,totReste=0,totTotal=0,nbPaye=0,nbRetard=0;
+  var auj=new Date(); auj.setHours(0,0,0,0);
+  for(var i=0;i<lignes.length;i++){
+    var r=lignes[i];
+    var montant=Number(r.querySelector(".montant").value||0);
+    var pourc=Number(r.querySelector(".pourc").value||30);
+    var paye=Number(r.querySelector(".paye").value||0);
+    var profit=Math.round(montant*pourc/100);
+    var total=montant+profit; var reste=total-paye;
+    r.querySelector(".profit").innerHTML=profit;
+    r.querySelector(".total").innerHTML=total;
+    r.querySelector(".reste").innerHTML=reste;
+    r.querySelector(".reste").style.color=reste<=0?"green":"red";
+    var statut="Non payé";
+    if(montant>0 && reste<=0){statut="Payé"; nbPaye++;}
+    else if(paye>0){statut="Partiel";}
+    r.querySelector(".statut").innerHTML=statut;
+    var lim=r.querySelector(".limite").value; var retard=false;
+    if(lim && reste>0 && new Date(lim)<auj){retard=true; nbRetard++;}
+    if(retard){r.classList.add("retard");}else{r.classList.remove("retard");}
+    if(filtreRetard){r.style.display=retard?"":"none";}else{r.style.display="";}
+    totPrete+=montant; totProfit+=profit; totReste+=reste; totTotal+=total;
+  }
+  function fmt(v){ if(enFc){return "Fc "+Math.round(v*taux).toLocaleString('fr-FR');} return "$ "+v; }
+  el("dClients").innerHTML=lignes.length;
+  el("dPaye").innerHTML=nbPaye;
+  el("dRetard").innerHTML=nbRetard;
+  el("tPrete").innerHTML=fmt(totPrete);
+  el("tProfit").innerHTML=fmt(totProfit);
+  el("tReste").innerHTML=fmt(totReste);
+  el("tCapital").innerHTML=fmt(capital+totProfit);
+  el("ftPrete").innerHTML=fmt(totPrete);
+  el("ftProfit").innerHTML=fmt(totProfit);
+  el("ftReste").innerHTML=fmt(totReste);
+  clearTimeout(window._t); window._t=setTimeout(sauvegarder,300);
+}
+function filtrer(){var mot=el("recherche").value.toLowerCase();document.querySelectorAll("#corps tr").forEach(function(r){var txt=r.querySelector(".nom").value.toLowerCase(); r.style.display=txt.indexOf(mot)>-1?"":"none";});}
+function filtrerRetard(){filtreRetard=true; calculer();}
+function voirTout(){filtreRetard=false; el("recherche").value=""; calculer();}
+function whatsapp(b){
+  var r=b.closest("tr"); var nom=r.querySelector(".nom").value||"Client"; var tel=r.querySelector(".tel").value||""; var reste=r.querySelector(".reste").innerHTML; var lim=r.querySelector(".limite").value||"";
+  var tc=tel.replace(/[^0-9]/g,""); if(tc.charAt(0)==="0"){tc="243"+tc.substring(1);}
+  if(!tc){alert("Pas de numéro");return;}
+  window.open("https://wa.me/"+tc+"?text="+encodeURIComponent("Bonjour "+nom+", c'est TABLEUR INFORMATIQUE. Il vous reste $ "+reste+" à payer. Date limite : "+lim+". Merci."),"_blank");
+}
+function voirRecu(b){
+  var r=b.closest("tr"); var nom=r.querySelector(".nom").value||"-"; var tel=r.querySelector(".tel").value||"-";
+  var montant=Number(r.querySelector(".montant").value||0); var pourc=Number(r.querySelector(".pourc").value||30); var paye=Number(r.querySelector(".paye").value||0);
+  var profit=Math.round(montant*pourc/100); var total=montant+profit; var reste=total-paye;
+  el("recuContenu").innerHTML="<h2 style='text-align:center;color:#0b2e59'>TABLEUR INFORMATIQUE</h2><p style='text-align:center'>Likasi - Reçu de Paiement</p><hr>"
+  +"<p><b>Client:</b> "+esc(nom)+"<br><b>Tél:</b> "+esc(tel)+"<br><b>Date:</b> "+new Date().toLocaleDateString('fr-FR')+"</p><hr>"
+  +"<p>Montant: $ "+montant+"<br>Profit ("+pourc+"%): $ "+profit+"<br><b>Total à payer: $ "+total+"</b><br>Payé: $ "+paye+"<br><b style='color:red'>Reste: $ "+reste+"</b></p>"
+  +"<p style='text-align:center'>Merci pour votre confiance !</p>";
+  el("recu").style.display="block";
+}
+function telecharger(){
+  var lignes=document.querySelectorAll("#corps tr"); var data=[];
+  for(var i=0;i<lignes.length;i++){var r=lignes[i]; data.push({nom:r.querySelector(".nom").value,tel:r.querySelector(".tel").value,montant:r.querySelector(".montant").value,limite:r.querySelector(".limite").value,pourc:r.querySelector(".pourc").value,paye:r.querySelector(".paye").value});}
+  var obj={capital:el("capital").value,pourcentage:el("pourcGlobal").value,taux:el("taux").value,clients:data};
+  var blob=new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}); var url=URL.createObjectURL(blob); var a=document.createElement("a"); a.href=url; a.download="sauvegarde-tableur.json"; a.click(); setTimeout(function(){URL.revokeObjectURL(url);},2000);
+  alert("✅ Sauvegarde téléchargée !");
+}
+function charger(e){
+  var f=e.target.files[0]; if(!f) return; var rd=new FileReader();
+  rd.onload=function(ev){try{var d=JSON.parse(ev.target.result); var clients=d.clients||[]; if(d.capital) el("capital").value=d.capital; if(d.pourcentage) el("pourcGlobal").value=d.pourcentage; if(d.taux) el("taux").value=d.taux; el("corps").innerHTML=""; clients.forEach(function(c){creer(c);}); calculer(); sauvegarder(); alert("✅ Chargé : "+clients.length+" clients");}catch(err){alert("Fichier corrompu");}};
+  rd.readAsText(f); e.target.value="";
+}
+(function(){
+  try{
+    var s=localStorage.getItem("ti_clients"); if(localStorage.getItem("ti_capital")) el("capital").value=localStorage.getItem("ti_capital");
+    if(localStorage.getItem("ti_pourc")) el("pourcGlobal").value=localStorage.getItem("ti_pourc");
+    if(localStorage.getItem("ti_taux")) el("taux").value=localStorage.getItem("ti_taux");
+    if(s){var d=JSON.parse(s); if(d.length){d.forEach(function(c){creer(c);});} else {creer({});}}
+    else {creer({});}
+  }catch(e){creer({});}
+  calculer();
+})();
+</script>
+</body>
+</html>
